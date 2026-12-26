@@ -2,7 +2,7 @@
 
 Semantic segmentation for driving scenes in fog, night, rain and snow. SegFormer-B0, trained on clear-weather photos (Cityscapes) and adapted to bad weather (ACDC).
 
-> **Status: work in progress, 9 of 20 steps done.** The training pipeline passes its sanity test. The full baseline training is next, so there are no benchmark results yet.
+> **Status: work in progress, 11 of 20 steps done.** The baseline (run A) is trained and reaches **65.6% mIoU in clear weather**. Testing it in fog, night, rain and snow is next.
 
 ## The question
 
@@ -31,9 +31,9 @@ flowchart TD
     classDef done fill:#2e7d32,stroke:#1b5e20,color:#ffffff
     classDef now fill:#f9a825,stroke:#f57f17,color:#000000
     classDef todo fill:#eceff1,stroke:#90a4ae,color:#000000
-    class A,B done
-    class C now
-    class D,E,F,G,H,I todo
+    class A,B,C done
+    class D now
+    class E,F,G,H,I todo
 ```
 
 Green: done. Yellow: in progress. Gray: planned.
@@ -51,9 +51,9 @@ Green: done. Yellow: in progress. Gray: planned.
 | | 7. Training loop | ✅ |
 | | 8. Train on 10 photos | ✅ |
 | | 9. mIoU metric | ✅ |
-| **3. Baseline (run A)** | 10. Augmentation, schedule, checkpoints | 🔄 |
-| | 11. Train on all 2,975 photos | ⬜ |
-| | 12. Test in clear and bad weather | ⬜ |
+| **3. Baseline (run A)** | 10. Augmentation, schedule, checkpoints | ✅ |
+| | 11. Train on all 2,975 photos | ✅ |
+| | 12. Test in clear and bad weather | 🔄 |
 | **4. Handle bad weather** | 13. Hold out ACDC recordings for tuning | ⬜ |
 | | 14. Run B: adapt without labels | ⬜ |
 | | 15. Run C: train with labels | ⬜ |
@@ -65,15 +65,34 @@ Green: done. Yellow: in progress. Gray: planned.
 
 ## Results
 
-### Main results (planned)
+### Main results
 
 mIoU on the validation sets. This table is filled in as each run finishes.
 
 | Model | Clear | Fog | Night | Rain | Snow |
 |---|---|---|---|---|---|
-| **A.** Cityscapes only | – | – | – | – | – |
+| **A.** Cityscapes only | 65.6% | – | – | – | – |
 | **B.** + ACDC without labels | – | – | – | – | – |
 | **C.** + ACDC with labels | – | – | – | – | – |
+
+### Run A in clear weather
+
+Trained for 20,000 steps on Cityscapes only, then scored on all 500 Cityscapes validation photos at full size (2048×1024). The model never saw these photos during training.
+
+**mIoU 65.6%, accuracy 94.4%**
+
+```mermaid
+xychart-beta horizontal
+    title "Run A: IoU per class on Cityscapes validation (%)"
+    x-axis ["road", "sky", "vegetation", "car", "building", "sidewalk", "person", "bicycle", "traffic sign", "terrain", "bus", "traffic light", "pole", "truck", "fence", "rider", "motorcycle", "wall", "train"]
+    y-axis "IoU (%)" 0 --> 100
+    bar [97.1, 93.2, 91.3, 90.8, 89.3, 78.5, 74.8, 71.2, 67.1, 60.9, 59.9, 53.4, 51.3, 45.6, 44.9, 44.6, 44.4, 44.2, 43.4]
+```
+
+- **Strongest:** road, sky, vegetation, car and building, all at 89% or more. They are large and common.
+- **Weakest:** train, wall, motorcycle, rider, fence and truck, all between 43% and 46%.
+- Thin objects are also hard: pole reaches 51.3% and traffic light 53.4%.
+- Accuracy is much higher than mIoU because large classes such as road cover most of the pixels, while mIoU counts every class equally.
 
 ### Sanity test: 10 training photos
 
@@ -151,13 +170,13 @@ data/
 11. **Full training** on all 2,975 Cityscapes training photos.
 12. **Evaluation** on Cityscapes validation, and on ACDC fog, night, rain and snow separately. The gap between them is the problem this project tries to solve.
 
-| Setting | Planned value |
+| Setting | Value |
 |---|---|
 | Input | Random 512×1024 crops |
-| Batch size | 8, or 4 if memory is limited |
+| Batch size | 8 |
 | Optimizer | AdamW, weight decay 0.01 |
 | Learning rate | 6e-5 encoder, 6e-4 head |
-| Schedule | Short warmup, then polynomial decay |
+| Schedule | 1,000 warmup steps, then linear decay to 0 |
 | Length | 20,000 steps |
 | Precision | Mixed (FP16) |
 
