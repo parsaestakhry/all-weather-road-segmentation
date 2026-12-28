@@ -2,7 +2,7 @@
 
 Semantic segmentation for driving scenes in fog, night, rain and snow. SegFormer-B0, trained on clear-weather photos (Cityscapes) and adapted to bad weather (ACDC).
 
-> **Status: work in progress, 11 of 20 steps done.** The baseline (run A) is trained and reaches **65.6% mIoU in clear weather**. Testing it in fog, night, rain and snow is next.
+> **Status: work in progress, 12 of 20 steps done.** The baseline (run A) reaches **65.6% mIoU in clear weather**, but only **31–33% in fog, rain and snow** and **7.6% at night**. Adapting it to bad weather without labels (run B) is next.
 
 ## The question
 
@@ -31,12 +31,12 @@ flowchart TD
     classDef done fill:#2e7d32,stroke:#1b5e20,color:#ffffff
     classDef now fill:#f9a825,stroke:#f57f17,color:#000000
     classDef todo fill:#eceff1,stroke:#90a4ae,color:#000000
-    class A,B,C done
-    class D now
-    class E,F,G,H,I todo
+    class A,B,C,D done
+    class E now
+    class F,G,H,I todo
 ```
 
-Green: done. Yellow: in progress. Gray: planned.
+Green: done. Yellow: next. Gray: planned.
 
 ## Progress
 
@@ -53,7 +53,7 @@ Green: done. Yellow: in progress. Gray: planned.
 | | 9. mIoU metric | ✅ |
 | **3. Baseline (run A)** | 10. Augmentation, schedule, checkpoints | ✅ |
 | | 11. Train on all 2,975 photos | ✅ |
-| | 12. Test in clear and bad weather | 🔄 |
+| | 12. Test in clear and bad weather | ✅ |
 | **4. Handle bad weather** | 13. Hold out ACDC recordings for tuning | ⬜ |
 | | 14. Run B: adapt without labels | ⬜ |
 | | 15. Run C: train with labels | ⬜ |
@@ -71,7 +71,7 @@ mIoU on the validation sets. This table is filled in as each run finishes.
 
 | Model | Clear | Fog | Night | Rain | Snow |
 |---|---|---|---|---|---|
-| **A.** Cityscapes only | 65.6% | – | – | – | – |
+| **A.** Cityscapes only | 65.6% | 32.9% | 7.6% | 31.0% | 30.8% |
 | **B.** + ACDC without labels | – | – | – | – | – |
 | **C.** + ACDC with labels | – | – | – | – | – |
 
@@ -93,6 +93,59 @@ xychart-beta horizontal
 - **Weakest:** train, wall, motorcycle, rider, fence and truck, all between 43% and 46%.
 - Thin objects are also hard: pole reaches 51.3% and traffic light 53.4%.
 - Accuracy is much higher than mIoU because large classes such as road cover most of the pixels, while mIoU counts every class equally.
+
+### Run A in bad weather
+
+The same model, without any further training, scored on the ACDC validation photos at full size (1920×1080). It never saw a bad-weather photo during training.
+
+| Condition | Photos | mIoU | Change from clear (points) | Accuracy |
+|---|---|---|---|---|
+| Clear (Cityscapes) | 500 | 65.6% | – | 94.4% |
+| Fog | 100 | 32.9% | −32.7 | 72.2% |
+| Rain | 100 | 31.0% | −34.6 | 77.2% |
+| Snow | 100 | 30.8% | −34.8 | 72.1% |
+| Night | 106 | 7.6% | −58.0 | 36.7% |
+
+- **Fog, rain and snow cost about half of the mIoU.** The three are within about 2 points of each other.
+- **Night is by far the hardest.** Only road, building and vegetation score above 20%, and sky falls from 93.2% to 0.1%.
+- **Even road suffers.** It drops from 97.1% to 47–50% in fog, rain and snow, and to 31.9% at night.
+- **Sidewalk nearly disappears** at night (1.0%) and stays at 10–12% in rain and snow.
+- **Weather may not explain the whole drop.** ACDC was also recorded in different places and with a different camera than Cityscapes. This test does not separate these effects.
+
+#### Example predictions
+
+The first validation photo of each condition, with its label and the output of run A. Black pixels in the label are ignored in the scores.
+
+![Photo, label and run A prediction for one fog, snow, night and rain scene](plots/output.png)
+
+In these examples, the model often mistakes other areas for road (purple): parts of the sky in fog, the snowy sidewalk, the wet grass and a nearby car in rain, and almost the whole image at night.
+
+<details>
+<summary><b>IoU per class in every condition</b></summary>
+
+| Class | Clear | Fog | Night | Rain | Snow |
+|---|---|---|---|---|---|
+| road | 97.1% | 49.0% | 31.9% | 49.7% | 47.3% |
+| sky | 93.2% | 81.1% | 0.1% | 89.8% | 72.0% |
+| vegetation | 91.3% | 55.5% | 20.8% | 69.7% | 71.3% |
+| car | 90.8% | 59.4% | 18.9% | 58.2% | 55.5% |
+| building | 89.3% | 51.4% | 24.4% | 59.7% | 59.0% |
+| sidewalk | 78.5% | 29.5% | 1.0% | 11.5% | 10.2% |
+| person | 74.8% | 28.3% | 6.1% | 47.5% | 24.5% |
+| bicycle | 71.2% | 37.2% | 2.2% | 9.2% | 26.1% |
+| traffic sign | 67.1% | 35.2% | 7.4% | 42.5% | 33.0% |
+| terrain | 60.9% | 23.9% | 2.1% | 13.9% | 0.2% |
+| bus | 59.9% | 1.6% | 0.0% | 11.6% | 4.8% |
+| traffic light | 53.4% | 40.8% | 9.3% | 26.2% | 38.6% |
+| pole | 51.3% | 16.1% | 7.7% | 27.0% | 27.0% |
+| truck | 45.6% | 3.6% | 1.5% | 20.3% | 3.2% |
+| fence | 44.9% | 4.5% | 2.7% | 8.9% | 20.8% |
+| rider | 44.6% | 38.9% | 6.9% | 3.2% | 1.5% |
+| motorcycle | 44.4% | 5.5% | 0.2% | 8.8% | 36.4% |
+| wall | 44.2% | 14.6% | 0.3% | 10.3% | 9.9% |
+| train | 43.4% | 49.9% | 1.2% | 21.0% | 44.4% |
+
+</details>
 
 ### Sanity test: 10 training photos
 
