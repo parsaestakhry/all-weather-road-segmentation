@@ -163,6 +163,10 @@ For **Run A v2**, the transform is fixed (`target_size=(2048, 1024)` and `fill={
 | **Run A** (original, padding bug) | 65.6% | 32.9% | 7.6% | 31.0% | 30.8% |
 | **Run A v2** (fixed) | **66.6%** | – | – | – | – |
 
+Example predictions from **Run A v2** on the same four validation scenes (for direct comparison with the original Run A plot above):
+
+![Photo, label and run A v2 prediction for one fog, snow, night and rain scene](plots/output_run_a_v2.png)
+
 ### Sanity test: 10 training photos
 
 Before a long training run, the model was trained on only 10 Cityscapes photos and then scored on **those same photos**. A working pipeline should nearly memorize them.
