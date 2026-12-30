@@ -147,6 +147,22 @@ In these examples, the model often mistakes other areas for road (purple): parts
 
 </details>
 
+#### Augmentation bug diagnosis (Run A vs Run A v2)
+
+Inspecting the night error plots and running a quick pseudo-label check on ACDC `train` revealed that Run A predicted **96.6% of a night scene as `road` at 1.000 median confidence** — making confidence-based pseudo-labeling impossible for night.
+
+Tracing the training augmentation exposed two bugs working together:
+
+1. **Swapped `ScaleJitter` size:** `target_size=(1024, 2048)` scaled photos by **0.25–1.0×** instead of **0.5–2.0×**, so about a third of random crops needed padding.
+2. **Wrong mask fill value:** `RandomCrop(..., fill=0)` padded both the image and the label with `0` — black pixels in the photo, but class `0` (**`road`**) in the label instead of `255` (`ignore`). Roughly **14% of training pixels** were black padding labeled as road, teaching the model to treat dark areas as road.
+
+For **Run A v2**, the transform is fixed (`target_size=(2048, 1024)` and `fill={tv_tensors.Mask: 255, "others": 0}`), paired with cosine learning-rate decay (down to 1% of peak LR) and gradient clipping (`max_norm=1.0`). The original Run A scores are kept below so the exact before/after impact of the bug can be measured once `run_a_v2` finishes:
+
+| Run | Clear | Fog | Night | Rain | Snow |
+| --- | ----- | --- | ----- | ---- | ---- |
+| **Run A** (original, padding bug) | 65.6% | 32.9% | 7.6% | 31.0% | 30.8% |
+| **Run A v2** (fixed) | – | – | – | – | – |
+
 ### Sanity test: 10 training photos
 
 Before a long training run, the model was trained on only 10 Cityscapes photos and then scored on **those same photos**. A working pipeline should nearly memorize them.
