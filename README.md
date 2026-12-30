@@ -2,7 +2,7 @@
 
 Semantic segmentation for driving scenes in fog, night, rain and snow. SegFormer-B0, trained on clear-weather photos (Cityscapes) and adapted to bad weather (ACDC).
 
-> **Status: work in progress, 12 of 20 steps done.** The baseline (run A) reaches **65.6% mIoU in clear weather**, but only **31–33% in fog, rain and snow** and **7.6% at night**. Adapting it to bad weather without labels (run B) is next.
+> **Status: work in progress, 13 of 20 steps done.** The baseline (run A) reaches **65.6% mIoU in clear weather**, but only **31–33% in fog, rain and snow** and **7.6% at night**. Adapting it to bad weather without labels (run B) is next.
 
 ## The question
 
@@ -40,28 +40,28 @@ Green: done. Yellow: next. Gray: planned.
 
 ## Progress
 
-| Phase | Step | Status |
-|---|---|---|
-| **1. Prepare the data** | 1. Get both datasets | ✅ |
-| | 2. Check that every photo has a label | ✅ |
-| | 3. Convert Cityscapes labels to 19 classes | ✅ |
-| | 4. Check the labels by eye | ✅ |
-| **2. Prove the setup works** | 5. Data loader | ✅ |
-| | 6. Load SegFormer-B0 | ✅ |
-| | 7. Training loop | ✅ |
-| | 8. Train on 10 photos | ✅ |
-| | 9. mIoU metric | ✅ |
-| **3. Baseline (run A)** | 10. Augmentation, schedule, checkpoints | ✅ |
-| | 11. Train on all 2,975 photos | ✅ |
-| | 12. Test in clear and bad weather | ✅ |
-| **4. Handle bad weather** | 13. Hold out ACDC recordings for tuning | ⬜ |
-| | 14. Run B: adapt without labels | ⬜ |
-| | 15. Run C: train with labels | ⬜ |
-| | 16. Compare A, B and C | ⬜ |
-| **5. Deploy and present** | 17. Export to ONNX and TensorRT | ⬜ |
-| | 18. Measure speed and accuracy | ⬜ |
-| | 19. Demo and final write-up | ⬜ |
-| | 20. Publish the results | ⬜ |
+| Phase                        | Step                                       | Status |
+| ---------------------------- | ------------------------------------------ | ------ |
+| **1. Prepare the data**      | 1. Get both datasets                       | ✅     |
+|                              | 2. Check that every photo has a label      | ✅     |
+|                              | 3. Convert Cityscapes labels to 19 classes | ✅     |
+|                              | 4. Check the labels by eye                 | ✅     |
+| **2. Prove the setup works** | 5. Data loader                             | ✅     |
+|                              | 6. Load SegFormer-B0                       | ✅     |
+|                              | 7. Training loop                           | ✅     |
+|                              | 8. Train on 10 photos                      | ✅     |
+|                              | 9. mIoU metric                             | ✅     |
+| **3. Baseline (run A)**      | 10. Augmentation, schedule, checkpoints    | ✅     |
+|                              | 11. Train on all 2,975 photos              | ✅     |
+|                              | 12. Test in clear and bad weather          | ✅     |
+| **4. Handle bad weather**    | 13. Hold out ACDC recordings for tuning    | ✅     |
+|                              | 14. Run B: adapt without labels            | ⬜     |
+|                              | 15. Run C: train with labels               | ⬜     |
+|                              | 16. Compare A, B and C                     | ⬜     |
+| **5. Deploy and present**    | 17. Export to ONNX and TensorRT            | ⬜     |
+|                              | 18. Measure speed and accuracy             | ⬜     |
+|                              | 19. Demo and final write-up                | ⬜     |
+|                              | 20. Publish the results                    | ⬜     |
 
 ## Results
 
@@ -69,11 +69,11 @@ Green: done. Yellow: next. Gray: planned.
 
 mIoU on the validation sets. This table is filled in as each run finishes.
 
-| Model | Clear | Fog | Night | Rain | Snow |
-|---|---|---|---|---|---|
-| **A.** Cityscapes only | 65.6% | 32.9% | 7.6% | 31.0% | 30.8% |
-| **B.** + ACDC without labels | – | – | – | – | – |
-| **C.** + ACDC with labels | – | – | – | – | – |
+| Model                        | Clear | Fog   | Night | Rain  | Snow  |
+| ---------------------------- | ----- | ----- | ----- | ----- | ----- |
+| **A.** Cityscapes only       | 65.6% | 32.9% | 7.6%  | 31.0% | 30.8% |
+| **B.** + ACDC without labels | –     | –     | –     | –     | –     |
+| **C.** + ACDC with labels    | –     | –     | –     | –     | –     |
 
 ### Run A in clear weather
 
@@ -98,13 +98,13 @@ xychart-beta horizontal
 
 The same model, without any further training, scored on the ACDC validation photos at full size (1920×1080). It never saw a bad-weather photo during training.
 
-| Condition | Photos | mIoU | Change from clear (points) | Accuracy |
-|---|---|---|---|---|
-| Clear (Cityscapes) | 500 | 65.6% | – | 94.4% |
-| Fog | 100 | 32.9% | −32.7 | 72.2% |
-| Rain | 100 | 31.0% | −34.6 | 77.2% |
-| Snow | 100 | 30.8% | −34.8 | 72.1% |
-| Night | 106 | 7.6% | −58.0 | 36.7% |
+| Condition          | Photos | mIoU  | Change from clear (points) | Accuracy |
+| ------------------ | ------ | ----- | -------------------------- | -------- |
+| Clear (Cityscapes) | 500    | 65.6% | –                          | 94.4%    |
+| Fog                | 100    | 32.9% | −32.7                      | 72.2%    |
+| Rain               | 100    | 31.0% | −34.6                      | 77.2%    |
+| Snow               | 100    | 30.8% | −34.8                      | 72.1%    |
+| Night              | 106    | 7.6%  | −58.0                      | 36.7%    |
 
 - **Fog, rain and snow cost about half of the mIoU.** The three are within about 2 points of each other.
 - **Night is by far the hardest.** Only road, building and vegetation score above 20%, and sky falls from 93.2% to 0.1%.
@@ -123,27 +123,27 @@ In these examples, the model often mistakes other areas for road (purple): parts
 <details>
 <summary><b>IoU per class in every condition</b></summary>
 
-| Class | Clear | Fog | Night | Rain | Snow |
-|---|---|---|---|---|---|
-| road | 97.1% | 49.0% | 31.9% | 49.7% | 47.3% |
-| sky | 93.2% | 81.1% | 0.1% | 89.8% | 72.0% |
-| vegetation | 91.3% | 55.5% | 20.8% | 69.7% | 71.3% |
-| car | 90.8% | 59.4% | 18.9% | 58.2% | 55.5% |
-| building | 89.3% | 51.4% | 24.4% | 59.7% | 59.0% |
-| sidewalk | 78.5% | 29.5% | 1.0% | 11.5% | 10.2% |
-| person | 74.8% | 28.3% | 6.1% | 47.5% | 24.5% |
-| bicycle | 71.2% | 37.2% | 2.2% | 9.2% | 26.1% |
-| traffic sign | 67.1% | 35.2% | 7.4% | 42.5% | 33.0% |
-| terrain | 60.9% | 23.9% | 2.1% | 13.9% | 0.2% |
-| bus | 59.9% | 1.6% | 0.0% | 11.6% | 4.8% |
-| traffic light | 53.4% | 40.8% | 9.3% | 26.2% | 38.6% |
-| pole | 51.3% | 16.1% | 7.7% | 27.0% | 27.0% |
-| truck | 45.6% | 3.6% | 1.5% | 20.3% | 3.2% |
-| fence | 44.9% | 4.5% | 2.7% | 8.9% | 20.8% |
-| rider | 44.6% | 38.9% | 6.9% | 3.2% | 1.5% |
-| motorcycle | 44.4% | 5.5% | 0.2% | 8.8% | 36.4% |
-| wall | 44.2% | 14.6% | 0.3% | 10.3% | 9.9% |
-| train | 43.4% | 49.9% | 1.2% | 21.0% | 44.4% |
+| Class         | Clear | Fog   | Night | Rain  | Snow  |
+| ------------- | ----- | ----- | ----- | ----- | ----- |
+| road          | 97.1% | 49.0% | 31.9% | 49.7% | 47.3% |
+| sky           | 93.2% | 81.1% | 0.1%  | 89.8% | 72.0% |
+| vegetation    | 91.3% | 55.5% | 20.8% | 69.7% | 71.3% |
+| car           | 90.8% | 59.4% | 18.9% | 58.2% | 55.5% |
+| building      | 89.3% | 51.4% | 24.4% | 59.7% | 59.0% |
+| sidewalk      | 78.5% | 29.5% | 1.0%  | 11.5% | 10.2% |
+| person        | 74.8% | 28.3% | 6.1%  | 47.5% | 24.5% |
+| bicycle       | 71.2% | 37.2% | 2.2%  | 9.2%  | 26.1% |
+| traffic sign  | 67.1% | 35.2% | 7.4%  | 42.5% | 33.0% |
+| terrain       | 60.9% | 23.9% | 2.1%  | 13.9% | 0.2%  |
+| bus           | 59.9% | 1.6%  | 0.0%  | 11.6% | 4.8%  |
+| traffic light | 53.4% | 40.8% | 9.3%  | 26.2% | 38.6% |
+| pole          | 51.3% | 16.1% | 7.7%  | 27.0% | 27.0% |
+| truck         | 45.6% | 3.6%  | 1.5%  | 20.3% | 3.2%  |
+| fence         | 44.9% | 4.5%  | 2.7%  | 8.9%  | 20.8% |
+| rider         | 44.6% | 38.9% | 6.9%  | 3.2%  | 1.5%  |
+| motorcycle    | 44.4% | 5.5%  | 0.2%  | 8.8%  | 36.4% |
+| wall          | 44.2% | 14.6% | 0.3%  | 10.3% | 9.9%  |
+| train         | 43.4% | 49.9% | 1.2%  | 21.0% | 44.4% |
 
 </details>
 
@@ -167,13 +167,13 @@ xychart-beta horizontal
 
 ## Data
 
-| | Cityscapes | ACDC |
-|---|---|---|
-| **Conditions** | Daytime, good weather | Fog, night, rain, snow |
-| **Training photos** | 2,975 | 1,600 (400 per condition) |
-| **Validation photos** | 500 | 406 (100 per condition, 106 for night) |
-| **Photo size** | 2048×1024 | 1920×1080 |
-| **Role here** | Learn what a street looks like | Measure the drop, then adapt |
+|                       | Cityscapes                     | ACDC                                   |
+| --------------------- | ------------------------------ | -------------------------------------- |
+| **Conditions**        | Daytime, good weather          | Fog, night, rain, snow                 |
+| **Training photos**   | 2,975                          | 1,600 (400 per condition)              |
+| **Validation photos** | 500                            | 406 (100 per condition, 106 for night) |
+| **Photo size**        | 2048×1024                      | 1920×1080                              |
+| **Role here**         | Learn what a street looks like | Measure the drop, then adapt           |
 
 Both use the same 19 evaluation classes, so one model can be tested on both without changes. Pixels marked 255 have no class. They are ignored in the loss and in every score.
 
@@ -223,19 +223,27 @@ data/
 11. **Full training** on all 2,975 Cityscapes training photos.
 12. **Evaluation** on Cityscapes validation, and on ACDC fog, night, rain and snow separately. The gap between them is the problem this project tries to solve.
 
-| Setting | Value |
-|---|---|
-| Input | Random 512×1024 crops |
-| Batch size | 8 |
-| Optimizer | AdamW, weight decay 0.01 |
-| Learning rate | 6e-5 encoder, 6e-4 head |
-| Schedule | 1,000 warmup steps, then linear decay to 0 |
-| Length | 20,000 steps |
-| Precision | Mixed (FP16) |
+| Setting       | Value                                      |
+| ------------- | ------------------------------------------ |
+| Input         | Random 512×1024 crops                      |
+| Batch size    | 8                                          |
+| Optimizer     | AdamW, weight decay 0.01                   |
+| Learning rate | 6e-5 encoder, 6e-4 head                    |
+| Schedule      | 1,000 warmup steps, then linear decay to 0 |
+| Length        | 20,000 steps                               |
+| Precision     | Mixed (FP16)                               |
 
 ### Phase 4: Handle bad weather
 
-13. **Hold out some ACDC training recordings** for tuning. Whole recordings are held out, because neighboring frames look almost the same. The validation set is kept for the final scores.
+13. **Hold out some ACDC training recordings** for tuning. Whole recordings are held out, because neighboring frames look almost the same. The validation set is kept for the final scores. Both runs B and C share this fixed split (1,414 train / 186 holdout, 11.6% overall):
+
+    | Condition | Held-out recordings                | Holdout    | Train |
+    | --------- | ---------------------------------- | ---------- | ----- |
+    | Fog       | `GOPR0475`, `GP010475`, `GP020475` | 45 (11.2%) | 355   |
+    | Night     | `GP020397`                         | 44 (11.0%) | 356   |
+    | Rain      | `GOPR0402`                         | 54 (13.5%) | 346   |
+    | Snow      | `GOPR0122`, `GP010122`             | 43 (10.8%) | 357   |
+
 14. **Run B, without ACDC labels.** Model A predicts labels for the bad-weather training photos. Only confident predictions are kept, and training continues on these together with Cityscapes.
 15. **Run C, with ACDC labels.** The same setup with the real labels. This shows the best result that could be expected.
 16. **Compare A, B and C** by weather and by class. The closer B gets to C, the less hand labeling is needed.
@@ -255,9 +263,9 @@ data/
 
 ## References
 
-- **SegFormer:** Xie et al., *SegFormer: Simple and Efficient Design for Semantic Segmentation with Transformers*, NeurIPS 2021. [arXiv:2105.15203](https://arxiv.org/abs/2105.15203)
-- **Cityscapes:** Cordts et al., *The Cityscapes Dataset for Semantic Urban Scene Understanding*, CVPR 2016. [arXiv:1604.01685](https://arxiv.org/abs/1604.01685)
-- **ACDC:** Sakaridis et al., *ACDC: The Adverse Conditions Dataset with Correspondences for Semantic Driving Scene Understanding*, ICCV 2021. [arXiv:2104.13395](https://arxiv.org/abs/2104.13395)
+- **SegFormer:** Xie et al., _SegFormer: Simple and Efficient Design for Semantic Segmentation with Transformers_, NeurIPS 2021. [arXiv:2105.15203](https://arxiv.org/abs/2105.15203)
+- **Cityscapes:** Cordts et al., _The Cityscapes Dataset for Semantic Urban Scene Understanding_, CVPR 2016. [arXiv:1604.01685](https://arxiv.org/abs/1604.01685)
+- **ACDC:** Sakaridis et al., _ACDC: The Adverse Conditions Dataset with Correspondences for Semantic Driving Scene Understanding_, ICCV 2021. [arXiv:2104.13395](https://arxiv.org/abs/2104.13395)
 
 ## Author
 
