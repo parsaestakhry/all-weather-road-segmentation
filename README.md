@@ -116,7 +116,7 @@ The same model, without any further training, scored on the ACDC validation phot
 
 The first validation photo of each condition, with its label and the output of run A. Black pixels in the label are ignored in the scores.
 
-![Photo, label and run A prediction for one fog, snow, night and rain scene](plots/output.png)
+![Photo, label and run A prediction for one fog, snow, night and rain scene](plots/output_run_a_v1.png)
 
 In these examples, the model often mistakes other areas for road (purple): parts of the sky in fog, the snowy sidewalk, the wet grass and a nearby car in rain, and almost the whole image at night.
 
