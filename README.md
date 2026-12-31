@@ -269,7 +269,35 @@ data/
     | Rain      | `GOPR0402`                         | 54 (13.5%) | 346   |
     | Snow      | `GOPR0122`, `GP010122`             | 43 (10.8%) | 357   |
 
-14. **Run B, without ACDC labels.** Model A predicts labels for the bad-weather training photos. Only confident predictions are kept, and training continues on these together with Cityscapes.
+14. **Run B, without ACDC labels.** Model A v2 predicts labels for the 1,414 bad-weather training photos (2.93B pixels). To keep rare/thin classes alive without admitting noisy guesses, a `(19, 100)` confidence histogram computes a separate **top-50% cutoff (`p_keep = 0.50`)** per class, clamped to **`[0.50, 0.95]`**. Pixels below their class cutoff are set to `255` (`ignore`), and training continues on these pseudo-labels together with Cityscapes.
+
+    <details>
+    <summary><b>Per-class pseudo-label confidence cutoffs (Run A v2)</b></summary>
+
+    | Class | Pixel share | Raw top-50% | Cutoff (clamped) |
+    | --- | --- | --- | --- |
+    | road | 28.6% | 0.98 | 0.95 |
+    | sidewalk | 3.2% | 0.60 | 0.60 |
+    | building | 28.9% | 0.92 | 0.92 |
+    | wall | 0.9% | 0.52 | 0.52 |
+    | fence | 0.2% | 0.53 | 0.53 |
+    | pole | 0.3% | 0.61 | 0.61 |
+    | traffic light | 0.1% | 0.70 | 0.70 |
+    | traffic sign | 0.2% | 0.66 | 0.66 |
+    | vegetation | 13.5% | 0.90 | 0.90 |
+    | terrain | 1.0% | 0.63 | 0.63 |
+    | sky | 20.9% | 0.99 | 0.95 |
+    | person | 0.0% | 0.51 | 0.51 |
+    | rider | 0.0% | 0.51 | 0.51 |
+    | car | 1.6% | 0.81 | 0.81 |
+    | truck | 0.3% | 0.60 | 0.60 |
+    | bus | 0.2% | 0.60 | 0.60 |
+    | train | 0.2% | 0.82 | 0.82 |
+    | motorcycle | 0.0% | 0.49 | 0.50 |
+    | bicycle | 0.0% | 0.51 | 0.51 |
+
+    </details>
+
 15. **Run C, with ACDC labels.** The same setup with the real labels. This shows the best result that could be expected.
 16. **Compare A, B and C** by weather and by class. The closer B gets to C, the less hand labeling is needed.
 
