@@ -163,6 +163,11 @@ For **Run A v2**, the transform is fixed (`target_size=(2048, 1024)` and `fill={
 | **Run A** (original, padding bug) | 65.6% | 32.9% | 7.6% | 31.0% | 30.8% |
 | **Run A v2** (fixed) | **66.6%** | – | – | – | – |
 
+**Night & rain pseudo-label sanity check (same ACDC `train` sample):**
+
+- **Original Run A (night):** `road` 96.6%, `building` 2.1%, `vegetation` 0.9%, `sidewalk` 0.1%, median confidence `1.000` (`>0.9`: 88.3%).
+- **Run A v2 (night):** `road` 66.8%, `building` 19.2%, `vegetation` 8.7%, `sidewalk` 4.6%, median confidence `0.934` (`>0.9`: 55.3%) — better calibrated and no longer collapsing the whole frame into `road`. On the rain sample, false-positive `road` also dropped (`45.2% → 15.1%`) as `terrain` (`2.5% → 18.6%`) and `sidewalk` (`1.2% → 5.7%`) were recovered.
+
 Example predictions from **Run A v2** on the same four validation scenes (for direct comparison with the original Run A plot above):
 
 ![Photo, label and run A v2 prediction for one fog, snow, night and rain scene](plots/output_run_a_v2.png)
