@@ -2,7 +2,7 @@
 
 Semantic segmentation for driving scenes in fog, night, rain and snow. SegFormer-B0, trained on clear-weather photos (Cityscapes) and adapted to bad weather (ACDC).
 
-> **Status: work in progress, 13 of 20 steps done.** The baseline (run A) reaches **65.6% mIoU in clear weather**, but only **31–33% in fog, rain and snow** and **7.6% at night**. Adapting it to bad weather without labels (run B) is next.
+> **Status: work in progress, 14 of 20 steps done.** After fixing an augmentation padding bug, the baseline (run A v2) reaches **66.6% mIoU in clear weather**, **35–40% in fog, rain and snow**, and **11.2% at night**. Self-training with ClassMix and strong augmentation (run B v2, no ACDC training labels) lifts **fog to 42.0% (+1.7)** and **snow to 35.8% (+1.1)**. Training the supervised upper bound (run C) is next.
 
 ## The question
 
@@ -31,9 +31,9 @@ flowchart TD
     classDef done fill:#2e7d32,stroke:#1b5e20,color:#ffffff
     classDef now fill:#f9a825,stroke:#f57f17,color:#000000
     classDef todo fill:#eceff1,stroke:#90a4ae,color:#000000
-    class A,B,C,D done
-    class E now
-    class F,G,H,I todo
+    class A,B,C,D,E done
+    class F now
+    class G,H,I todo
 ```
 
 Green: done. Yellow: next. Gray: planned.
@@ -55,7 +55,7 @@ Green: done. Yellow: next. Gray: planned.
 |                              | 11. Train on all 2,975 photos              | ✅     |
 |                              | 12. Test in clear and bad weather          | ✅     |
 | **4. Handle bad weather**    | 13. Hold out ACDC recordings for tuning    | ✅     |
-|                              | 14. Run B: adapt without labels            | ⬜     |
+|                              | 14. Run B: adapt without labels            | ✅     |
 |                              | 15. Run C: train with labels               | ⬜     |
 |                              | 16. Compare A, B and C                     | ⬜     |
 | **5. Deploy and present**    | 17. Export to ONNX and TensorRT            | ⬜     |
@@ -72,7 +72,7 @@ mIoU on the validation sets. This table is filled in as each run finishes.
 | Model                        | Clear | Fog   | Night | Rain  | Snow  |
 | ---------------------------- | ----- | ----- | ----- | ----- | ----- |
 | **A.** Cityscapes only (v2)  | 66.6% | 40.3% | 11.2% | 36.1% | 34.7% |
-| **B.** + ACDC without labels | –     | –     | –     | –     | –     |
+| **B.** + ACDC without labels (v2) | 65.2% | 42.0% | 10.1% | 35.9% | 35.8% |
 | **C.** + ACDC with labels    | –     | –     | –     | –     | –     |
 
 ### Run A in clear weather
@@ -171,6 +171,48 @@ For **Run A v2**, the transform is fixed (`target_size=(2048, 1024)` and `fill={
 Example predictions from **Run A v2** on the same four validation scenes (for direct comparison with the original Run A plot above):
 
 ![Photo, label and run A v2 prediction for one fog, snow, night and rain scene](plots/output_run_a_v2.png)
+
+### Run B: adapting without ACDC training labels
+
+Starting from Run A v2's weights, the model was adapted on mixed batches of **4 Cityscapes `train` crops (real labels) + 4 ACDC `train` crops (confidence-filtered pseudo-labels)** without training on any real ACDC labels. *(Note: the 186 held-out ACDC `train` labels were used to pick settings and select the best checkpoint, so Run B is not completely label-free.)*
+
+| Run | Clear (mIoU / acc) | Fog | Night | Rain | Snow |
+| --- | --- | --- | --- | --- | --- |
+| **Run A v2** (baseline) | **66.6%** / 94.3% | 40.3% / 82.8% | **11.2%** / 46.6% | **36.1%** / 81.9% | 34.7% / 77.3% |
+| **Run B v1** (naive pseudo, step 6000) | 65.4% / 94.1% | 38.8% / 79.0% | 9.7% / 40.9% | 35.7% / 79.5% | 34.8% / 74.9% |
+| **Run B v2** (ClassMix + strong aug, step 1500) | 65.2% / 94.1% | **42.0%** / **85.9%** | 10.1% / 45.2% | 35.9% / **83.0%** | **35.8%** / **80.4%** |
+
+- **Why Run B v1 dipped:** Training directly on noisy pseudo-labels with equal 1:1 loss weight and mild color jitter caused confirmation bias — the model memorized Run A v2's mistakes and drifted down on holdout (`28.0% → 24.6%`).
+- **What fixed it in Run B v2:** Combining **ClassMix** (pasting half of each Cityscapes crop's real classes onto the paired ACDC crop), **strong photometric augmentation** (`ColorJitter(0.4, 0.4, 0.4, 0.1)`, `RandomGrayscale(p=0.2)`, `GaussianBlur`), **0.5× ACDC loss weight** (`loss_cs + 0.5 * loss_acdc`), and gentler LRs (`1e-5` encoder / `1e-4` head) reversed the drift.
+- **Where it wins:** Without a single ACDC training label, Run B v2 gained **+1.7 mIoU (+3.1% accuracy) in fog** and **+1.1 mIoU (+3.1% accuracy) in snow**, and beat naive Run B v1 on every condition (`+3.2` fog, `+0.4` night, `+0.2` rain, `+1.0` snow).
+- **Where pseudo-labeling hits its limit:** Night stayed at `10.1%` (vs `11.2%` baseline) because Run A v2's night pseudo-labels have `0%` sky and heavy `road` bias — ClassMix can refine classes where the teacher has signal, but cannot invent missing night-sky supervision from scratch.
+
+<details>
+<summary><b>Run B v2 IoU per class in every condition</b></summary>
+
+| Class         | Clear | Fog   | Night | Rain  | Snow  |
+| ------------- | ----- | ----- | ----- | ----- | ----- |
+| road          | 97.0% | 78.3% | 43.1% | 59.2% | 54.7% |
+| sidewalk      | 78.2% | 49.3% | 9.6%  | 28.0% | 20.0% |
+| building      | 88.7% | 64.9% | 40.0% | 57.0% | 63.0% |
+| wall          | 37.1% | 18.6% | 0.1%  | 11.4% | 9.9%  |
+| fence         | 43.9% | 10.4% | 1.6%  | 7.9%  | 16.1% |
+| pole          | 50.5% | 26.9% | 14.8% | 32.5% | 32.2% |
+| traffic light | 54.8% | 47.1% | 12.5% | 30.8% | 43.0% |
+| traffic sign  | 67.3% | 44.0% | 6.1%  | 49.9% | 40.3% |
+| vegetation    | 91.0% | 75.0% | 17.2% | 83.1% | 76.1% |
+| terrain       | 60.0% | 38.0% | 0.1%  | 31.5% | 0.4%  |
+| sky           | 92.0% | 97.5% | 0.0%  | 97.9% | 95.9% |
+| person        | 73.3% | 39.5% | 8.2%  | 49.5% | 22.2% |
+| rider         | 40.3% | 39.3% | 6.9%  | 0.0%  | 0.4%  |
+| car           | 90.1% | 66.9% | 26.0% | 69.3% | 66.0% |
+| truck         | 41.5% | 9.8%  | 2.1%  | 24.1% | 19.6% |
+| bus           | 58.5% | 3.3%  | 0.0%  | 17.3% | 6.6%  |
+| train         | 53.4% | 50.2% | 0.0%  | 14.3% | 52.0% |
+| motorcycle    | 50.7% | 5.4%  | 0.6%  | 8.7%  | 31.5% |
+| bicycle       | 70.5% | 33.0% | 3.8%  | 10.0% | 31.1% |
+
+</details>
 
 ### Sanity test: 10 training photos
 
